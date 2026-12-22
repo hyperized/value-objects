@@ -1,7 +1,17 @@
 name: Execute tests
 
 on:
-  - push
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tests:
@@ -22,11 +32,12 @@ jobs:
           - infection
     name: ${{ matrix.test }} on PHP${{ matrix.php }} with ${{ matrix.dependency-version }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
           coverage: pcov
@@ -36,3 +47,22 @@ jobs:
       - name: Composer ${{ matrix.test }}
         run: |
           composer ${{ matrix.test }}
+
+  security-audit:
+    # Audits the committed lock file. Not part of the matrix because
+    # --prefer-lowest resolves to the oldest allowed versions, which always
+    # carry advisories.
+    name: Composer audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: 8.4
+          coverage: none
+      - name: Audit composer.lock
+        run: |
+          composer audit --locked
