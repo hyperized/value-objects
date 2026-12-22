@@ -16,7 +16,8 @@
     "require-dev": {
         "phpunit/phpunit": "^12.5.17 || ^13.1",
         "phpstan/phpstan": "^2.1",
-        "infection/infection": "^0.32.6"
+        "infection/infection": "^0.32.6",
+        "thecodingmachine/safe": "^3.4"
     },
     "autoload": {
         "psr-4": {
